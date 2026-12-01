@@ -77,7 +77,7 @@ class AdhanService : Service() {
         if (previousVolume == -1) {
             previousVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
         }
-        val targetVol = (maxVol * 0.90).toInt().coerceAtLeast(1)
+        val targetVol = (maxVol * 0.50).toInt().coerceAtLeast(1)
         audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
 
         mediaPlayer?.release()
