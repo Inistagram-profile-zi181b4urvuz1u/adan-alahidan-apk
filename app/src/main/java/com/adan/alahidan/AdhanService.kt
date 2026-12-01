@@ -26,6 +26,7 @@ class AdhanService : Service() {
         }
 
         val prayerName = intent?.getStringExtra("prayer_name") ?: "الصلاة"
+        PrayerLockManager.startLock(this, prayerName)
         createChannel()
 
         val stopIntent = Intent(this, AdhanService::class.java).apply { action = "STOP_ADHAN" }
