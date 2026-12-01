@@ -16,7 +16,7 @@ class PrayerLockAccessibilityService : AccessibilityService() {
         if (pkg == packageName || pkg == "com.android.systemui") return
 
         val now = System.currentTimeMillis()
-        if (now - lastTriggerMs < 800L) return
+        if (now - lastTriggerMs < 3000L) return
         lastTriggerMs = now
 
         val msg = PrayerLockManager.nextClickMessage(this)
