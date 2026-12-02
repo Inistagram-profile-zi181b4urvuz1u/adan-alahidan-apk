@@ -59,6 +59,8 @@ object PrayerRepository {
     }
     fun day(c: Context,city: MoroccanCity,date: LocalDate = today()): PrayerTimesDay {
         try {
+            val savedDay = prefs(c).getString("day_${city.id}_${city.lat}_${city.lon}_$date",null)
+            if (savedDay != null) return parse(JSONObject(savedDay),date)
             val raw = prefs(c).getString(cacheKey(city,date),null)
             if (raw != null) {
                 val a = JSONObject(raw).getJSONArray("data")
@@ -77,6 +79,20 @@ object PrayerRepository {
     }
     /** Network only on worker threads. Cache complete current and following month. */
     fun refresh(c: Context, city: MoroccanCity) {
+        val dateToday=today()
+        val dayKey="day_${city.id}_${city.lat}_${city.lon}_$dateToday"
+        if (!prefs(c).contains(dayKey)) {
+            var daily: HttpURLConnection?=null
+            try {
+                val formatted=dateToday.format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
+                daily=URL("https://api.aladhan.com/v1/timings/$formatted?latitude=${city.lat}&longitude=${city.lon}&method=21&timezonestring=Africa%2FCasablanca").openConnection() as HttpURLConnection
+                daily.connectTimeout=8000;daily.readTimeout=8000
+                val result=JSONObject(daily.inputStream.bufferedReader().use { it.readText() })
+                val data=result.getJSONObject("data")
+                require(result.getInt("code")==200 && data.getJSONObject("date").getJSONObject("gregorian").getString("date")==formatted)
+                prefs(c).edit().putString(dayKey,data.toString()).apply()
+            } catch (_: Exception) { } finally { daily?.disconnect() }
+        }
         for (date in listOf(today(),today().plusMonths(1))) {
             val key = cacheKey(city,date)
             if (prefs(c).contains(key) && System.currentTimeMillis()-prefs(c).getLong("${key}_at",0) < 86400000) continue

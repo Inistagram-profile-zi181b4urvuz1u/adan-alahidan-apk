@@ -171,7 +171,7 @@ class MainActivity: AppCompatActivity(), SensorEventListener {
                     setOnClickListener {
                         val value=!PrayerRepository.isPrayerEnabled(this@MainActivity,prayer.key)
                         PrayerRepository.setPrayerEnabled(this@MainActivity,prayer.key,value)
-                        text=if(value) "🔔" else "🔕"
+                        this.text=if(value) "🔔" else "🔕"
                         thread { PrayerRepository.scheduleAlarms(applicationContext) }
                     }
                 };r.addView(bell,LinearLayout.LayoutParams(dp(48),dp(52)))
