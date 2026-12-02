@@ -1,0 +1,48 @@
+Build a 100% Pure Native Android Kotlin app (NO WebView, NO HTML/JS) named "أذان اللحيدان" (package: com.adan.alahidan) using standard Android Views or Jetpack Compose + Gradle + GitHub Actions to compile `app-debug.apk`, then upload the final APK to Gofile.io.
+
+### 1. Visual Design (Light Parchment Theme - RTL Arabic)
+- Force RTL layout (`android:supportsRtl="true"`, `View.LAYOUT_DIRECTION_RTL`).
+- Colors:
+  - Background: `#F5EFE0`
+  - Cards: `#FFFBF0` with `#E3D8BC` borders
+  - Primary Deep Green: `#17382C`
+  - Gold: `#E8C46E` & `#B8872B`
+  - Muted text: `#6B6451`
+  - Optional Dark Mode (`#0E1A15` bg, `#14241D` cards).
+- Bottom Navigation Bar with 4 tabs: الرئيسية (Home), القبلة (Qibla), الأذكار (Adhkar), الإعدادات (Settings).
+
+### 2. Exact Morocco Prayer Times & Adhan (100% Synced with Mosque)
+- Fetch official Morocco Habous prayer times from Aladhan API (`https://api.aladhan.com/v1/timings?latitude=...&longitude=...&method=21`), cache the full month/day offline in `SharedPreferences`, and include an offline Habous fallback (19° Fajr / 17° Isha, `Africa/Casablanca`, 24h `HH:mm`).
+- Apply a **+2 minute offset** to the scheduled Adhan alarms so the Adhan rings at the exact same second as the local mosque.
+- Support Moroccan cities/localities + GPS auto-detection.
+- Home Screen:
+  - Hero Card (`#17382C`) with Sheikh Muhammad Al-Luhaidan's photo (`sheikh-luhaidan.jpg`), next prayer name, live 1-second countdown (`HH:mm:ss`), city name, and Hijri + Gregorian dates.
+  - 5 Prayers list (الفجر، الظهر، العصر، المغرب، العشاء) + الشروق (Sunrise). Each of the 5 prayers has an individual bell toggle (🔔/🔕) persisted in `SharedPreferences` (Shuruq has no bell). No master Adhan toggle.
+- Background Adhan Playback (Works when screen is off, app is closed, or phone is in Silent/DND mode):
+  - Bundle Sheikh Muhammad Al-Luhaidan's Adhan (`adhan-luhaidan.m4a` / https://gofile.io/d/kKlguk4r) in `res/raw/adhan_luhaidan.m4a`.
+  - Schedule 7 days of exact alarms using `AlarmManager.setAlarmClock()` (never `setExactAndAllowWhileIdle` which gets blocked by Doze mode). Reschedule on `BOOT_COMPLETED`.
+  - `AdhanReceiver` starts `AdhanService` (Foreground Service with `NotificationCompat.CATEGORY_ALARM`, `setFullScreenIntent`, and "إيقاف الأذان" action button).
+  - `AdhanService` plays `res/raw/adhan_luhaidan.m4a` via `MediaPlayer` with `AudioAttributes.USAGE_ALARM` (so it rings even in Silent/Vibrate mode), requests `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE` (pausing/muting Instagram, Facebook, etc.), automatically sets `STREAM_ALARM` volume to **50%** during Adhan, and restores the previous volume + abandons audio focus when finished or stopped.
+
+### 3. "الصلاة أولاً" App Blocker / Prayer Lock (Safe, No Screen Flicker)
+- Activated automatically when `AdhanService` starts.
+- Uses an `AccessibilityService` (`PrayerLockAccessibilityService`) with a **3-second cooldown** between triggers so it never hangs or flickers the phone.
+- Whenever the user tries to open any other app while locked, launch `PrayerLockActivity` (Light Parchment full-screen) and show escalating reminders in order:
+  1. "نوض تصلي!"
+  2. "الصلاة ثقيلة على المنافقين!"
+  3. "إن العهد الذي بيننا وبينهم الصلاة، فمن تركها فقد كفر"
+  4. "فويلٌ للمصلين الذين هم عن صلاتهم ساهون"
+  5. "وا نوووووووض تصلي [Current Prayer Name]!" (and additional reminders if they keep spamming).
+- 10-Minute Screen-Off Timer: The 10:00 countdown ONLY counts down while the screen is turned off (`Intent.ACTION_SCREEN_OFF` / `ACTION_SCREEN_ON`). While the screen is on, the timer pauses.
+- After 10 minutes of screen-off time, show the question: "واش صليتي؟" with 2 buttons:
+  - "آه، صليت": Opens a confirmation dialog "احلف بالله أنك صليتي [Prayer Name]" before unlocking.
+  - "لا، باقي": Resets/keeps the lock active until they pray.
+- User cannot bypass or disable the lock while it is active.
+
+### 4. Qibla, Adhkar & Settings
+- Qibla: Native `SensorManager` compass with circular low-pass filter, showing exact Qibla bearing for the selected city.
+- Adhkar: Interactive Tasbih counter, Morning/Evening Adhkar, and authentic Hadiths (Bukhari, Muslim, Ahmad, Shafi'i).
+- Settings: City selector, Dark Mode toggle, and optional "تنبيه قبل الأذان" toggle.
+
+### 5. Build & Delivery
+- Build via GitHub Actions (`./gradlew assembleDebug`), verify 0 compilation errors, and upload the final `app-debug.apk` to Gofile.io.
