@@ -184,6 +184,8 @@ class MainActivity: AppCompatActivity(), SensorEventListener {
         c.addView(label("المواقيت المعروضة قبل الإزاحة. التنبيه +${PrayerRepository.offset(this)} دقيقة. راجع مسجدك؛ لا توجد مزامنة مضمونة بالثانية.",11f,muted))
         if(Build.VERSION.SDK_INT>=31 && !(getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms())
             c.addView(button("⚠ فعّل إذن المنبّهات الدقيقة") { exactPermission() })
+        if(!androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled())
+            c.addView(button("⚠ فعّل الإشعارات من الإعدادات") { tab=3;render() })
         c.addView(button("تحديث المواقيت",true) { refresh(true) })
         c.addView(button("إيقاف الأذان") { stopService(Intent(this,AdhanService::class.java)) })
         if(PrayerLockManager.isLocked(this)) c.addView(button("العودة إلى الصلاة أولاً") { startActivity(Intent(this,PrayerLockActivity::class.java)) })
@@ -259,6 +261,7 @@ class MainActivity: AppCompatActivity(), SensorEventListener {
     }
     override fun onResume() {
         super.onResume();handler.post(tick)
+        if(::day.isInitialized) { day=PrayerRepository.day(this,city);render() }
         val sensor=sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sensors.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
         sensor?.let { sensors.registerListener(this,it,SensorManager.SENSOR_DELAY_UI) }
         if(::day.isInitialized) thread { PrayerRepository.scheduleAlarms(applicationContext) }
@@ -352,7 +355,7 @@ class MainActivity: AppCompatActivity(), SensorEventListener {
         if(Build.VERSION.SDK_INT>=34) permissions.addView(button("إشعارات ملء الشاشة") { openSettings(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,Uri.parse("package:$packageName"))) })
         permissions.addView(button("إعدادات عدم الإزعاج") {
             AlertDialog.Builder(this).setTitle("عدم الإزعاج").setMessage("اسمح للمنبّهات في إعدادات عدم الإزعاج. استخدام قناة المنبّه لا يضمن تجاوز كل أوضاع DND. لا يغيّر التطبيق وضع عدم الإزعاج تلقائيًا.")
-                .setPositiveButton("فتح الإعدادات") { _,_ -> openSettings(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }.setNegativeButton("رجوع",null).show()
+                .setPositiveButton("فتح الإعدادات") { _,_ -> openSettings(Intent("android.settings.ZEN_MODE_SETTINGS")) }.setNegativeButton("رجوع",null).show()
         })
         permissions.addView(button("إعدادات توفير البطارية") { openSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) })
         permissions.addView(button("تجربة الأذان",true) { ContextCompat.startForegroundService(this,Intent(this,AdhanService::class.java).putExtra("prayer_name","تجريبي")) })
