@@ -1,43 +1,41 @@
-name: Build Adan Alahidan APK
-
+name: Native Android APK
 on:
   push:
-    branches: [ main ]
-
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.7'
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile, test and lint native app
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - uses: actions/upload-artifact@v4
         with:
           name: adan-alahidan-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Create Release
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-reports
+          path: |
+            app/build/reports/
+      - name: Publish APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: أذان اللحيدان v1.0.${{ github.run_number }}
+          tag_name: native-${{ github.run_number }}
+          name: أذان اللحيدان — Native ${{ github.run_number }}
           files: app/build/outputs/apk/debug/app-debug.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          body: Native Kotlin Android Views. Debug APK; grant alarm and notification permissions in Settings. Prayer focus is voluntary and always escapable. Mosque synchronization and DND playback depend on device settings.
